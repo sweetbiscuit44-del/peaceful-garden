@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Peaceful Garden – Virtual Yard</title>
+  <meta name="description" content="A relaxing virtual garden—draw paths, plant animated flowers, and decorate your own calming yard!">
+  <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/3434/3434571.png">
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #f0fdec 60%, #b7e1aa 100%);
+      font-family: 'Segoe UI', 'Quicksand', sans-serif;
+      color: #284029;
+      overflow: hidden;
+    }
+    .garden-container {
+      max-width: 680px;
+      margin: 2.7em auto 1.7em auto;
+      background: rgba(255,255,255,0.86);
+      box-shadow: 0 12px 44px #64995c2d;
+      padding: 1.9em 1.3em 1.4em 1.3em;
+      border-radius: 28px;
+      text-align: center;
+      z-index: 2;
+      position:relative;
+    }
+    h1 {
+      font-size: 2.2em;
+      letter-spacing:1.1px;
+      color: #38844f;
+      margin-bottom: .23em;
+      text-shadow: 0 4px 15px #e4ffe47a;
+    }
+    .garden-sub {
+      color:#57a966;
+      font-size:1.2em;
+      margin-bottom:1.5em;
+      font-style:italic;
+    }
+    .garden-toolbar {
+      display:flex; gap:.8em; justify-content:center; align-items:center; margin-bottom:.9em; flex-wrap:wrap;
+    }
+    .tool-btn {
+      border:none; background:linear-gradient(120deg,#caf5d4 0%,#99d982 100%);
+      color:#296c38; 
+      font-weight:600; font-size:1.03em; border-radius:22px; 
+      padding:9px 20px; cursor:pointer; margin:3px;
+      box-shadow:0 3px 10px #b6e6bd36;
+      transition:background .16s, transform .15s;
+    }
+    .tool-btn.active, .tool-btn:hover {
+      background:linear-gradient(120deg,#a6e08d 0%,#77c76a 100%);
+      color:#2b5540;
+      transform:scale(1.06);
+    }
+    .yard-wrap {
+      background: #f3faed url('https://cdn.pixabay.com/photo/2017/01/31/19/15/grass-2029981_1280.jpg');
+      background-size:cover;
+      border-radius:24px;
+      box-shadow: 0 6px 32px #0c551749;
+      margin:0 auto 1.25em auto;
+      position:relative;
+      overflow:hidden;
+      width: 100%;
+      max-width: 560px;
+      min-height: 380px;
+      aspect-ratio: 1.2/1;
+      touch-action: none;
+      z-index:1;
+    }
+    /* Canvas draws on top */
+    #yard-canvas {
+      width: 100%; height: 100%;
+      display:block;
+      position: absolute; top:0; left: 0;
+      z-index:3;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    /* Floating flower, pebble, etc overlays (z: 4) */
+    .decoration {
+      position:absolute;
+      pointer-events:none;
+      user-select:none;
+      will-change: transform;
+      z-index:4;
+      transition: transform .5s cubic-bezier(.45,1.6,.56,1.04);
+    }
+    .flower {
+      animation:flower-sway 3.2s infinite alternate cubic-bezier(.54,-0.12,.67,1.67);
+      transition: filter .2s;
+    }
+    .flower.flower-pink { filter:hue-rotate(-10deg);}
+    .flower.flower-blue { filter:hue-rotate(120deg) saturate(1.2);}
+    .flower.flower-yellow { filter:brightness(1.2) hue-rotate(44deg);}
+    @keyframes flower-sway {
+      from { transform:scale(.96) rotate(-5deg);}
+      to   { transform:scale(1.03) rotate(7deg);}
+    }
+    .pebble {
+      animation: pebble-bounce .7s;
+    }
+    @keyframes pebble-bounce { 
+      0% { transform:scale(0.1) translateY(33px);}
+      75%{ transform:scale(1.13) translateY(-7px);}
+      100%{transform:scale(1) translateY(0);} 
+    }
+    .butterfly, .bird {
+      pointer-events:none;
+      user-select:none;
+      position:absolute;
+      z-index:12;
+      will-change:transform;
+    }
+    .butterfly {
+      animation: butterfly-fly 12s linear infinite;
+      filter: drop-shadow(0 1px 7px #ddc6f436);
+    }
+    .bird {
+      animation: bird-fly 18s linear infinite;
+      filter: drop-shadow(0 2px 12px #b7ecfd1a);
+    }
+    @keyframes butterfly-fly {
+      0% { transform:translateY(110%) translateX(0);}
+      50%{transform:translateY(-40%) translateX(44vw);}
+      100%{transform:translateY(-100%) translateX(88vw);}
+    }
+    @keyframes bird-fly {
+      0% { transform:translateY(120%) translateX(0);}
+      50%{transform:translateY(-30%) translateX(65vw);}
+      100%{transform:translateY(-90%) translateX(92vw);}
+    }
+    .donate-btn {
+      background:linear-gradient(135deg,#ffe399 0%,#f0b576 100%);
+      color:#764f26 !important;
+      border:none;
+      border-radius:25px;
+      padding:12px 26px;
+      font-weight:700;
+      font-size:1.18em;
+      cursor:pointer;
+      box-shadow:0 3px 10px #f0b57623;
+      margin-top:1em;
+      transition:background .16s;
+      text-decoration:none;
+      display:inline-block;
+    }
+    .donate-btn:hover { background:linear-gradient(135deg,#fff2c2 0%,#eaaa53 100%);}
+    .garden-footer {
+      text-align:center;
+      font-size: 1em;
+      color: #679747;
+      margin:1.7em 0 .6em 0;
+    }
+    /* Responsive */
+    @media (max-width:650px){
+      .garden-container{padding:1em .25em;}
+      .yard-wrap{max-width:99vw; min-height:220px;}
+    }
+  </style>
+</head>
+<body>
+  <div class="garden-container">
+    <h1>Peaceful Garden</h1>
+    <div class="garden-sub">Draw paths, plant flowers, and make a magical, relaxing yard.<br>
+      Enjoy—gardening for the soul. 🌱
+    </div>
+    <!-- Controls -->
+    <div class="garden-toolbar">
+      <button class="tool-btn active" id="tool-draw" onclick="setTool('draw')">🧹 Rake</button>
+      <button class="tool-btn" id="tool-flower" onclick="setTool('flower')">🌼 Flower</button>
+      <button class="tool-btn" id="tool-pebble" onclick="setTool('pebble')">🪨 Pebble</button>
+      <button class="tool-btn" onclick="resetYard()" style="margin-left:1em;">🔄 Reset Yard</button>
+    </div>
+    <!-- Garden "canvas" area -->
+    <div class="yard-wrap" id="yard-frame" tabindex="0" aria-label="Peaceful Garden Area" style="position:relative;">
+      <canvas id="yard-canvas"></canvas>
+    </div>
+    <a href="https://paypal.me/sweetbiscuit44" target="_blank" class="donate-btn" rel="noopener">💛 Enjoyed the yard? Tip the gardener!</a>
+    <div class="garden-footer" style="margin-top:.7em;font-size:.96em;">
+      Peaceful Garden by Sweetbiscuit44 &copy; 2025
+    </div>
+  </div>
+  <!-- Floating butterfly and bird svg -->
+  <svg width="60" height="60" class="butterfly" style="top:10%; left:-30px;" viewBox="0 0 60 60"><ellipse cx="17" cy="30" rx="13" ry="22" fill="#ffe4fd"/><ellipse cx="43" cy="30" rx="13" ry="22" fill="#c7eaff"/><ellipse cx="30" cy="30" rx="10" ry="22" fill="#fee5e5" opacity="0.18"/><circle cx="30" cy="30" r="8" fill="#d479bc"/><ellipse cx="26" cy="15" rx="2" ry="6" fill="#bc2868"/><ellipse cx="34" cy="15" rx="2" ry="6" fill="#bc2868"/></svg>
+  <svg width="65" height="36" class="bird" style="top:60%; left:-50px;" viewBox="0 0 65 36"><ellipse cx="26" cy="22" rx="19" ry="11" fill="#9ad6f6"/><ellipse cx="45" cy="18" rx="13" ry="8" fill="#6eb5e9"/><ellipse cx="43" cy="29" rx="6" ry="3" fill="#f9f8e6"/><circle cx="19" cy="28" r="3.3" fill="#6386a8"/><ellipse cx="63" cy="17" rx="3" ry="2" fill="#84512c"/></svg>
+  <audio id="garden-chime" src="https://cdn.pixabay.com/audio/2022/12/19/audio_12e064373b.mp3" preload="auto"></audio>
+<script>
+let tool = 'draw';
+function setTool(t) {
+  tool = t;
+  document.querySelectorAll('.tool-btn').forEach(btn=>btn.classList.remove('active'));
+  document.getElementById('tool-'+t).classList.add('active');
+}
+const canvas = document.getElementById('yard-canvas');
+const frame = document.getElementById('yard-frame');
+let w = frame.clientWidth || 520, h = frame.clientHeight || 380;
+canvas.width = w; canvas.height = h;
+let ctx = canvas.getContext('2d');
+function resizeCanvas() {
+  w = frame.clientWidth; h = frame.clientHeight;
+  let img = ctx.getImageData(0,0,canvas.width,canvas.height);
+  canvas.width = w; canvas.height = h;
+  ctx.putImageData(img,0,0);
+}
+window.addEventListener('resize', ()=>setTimeout(resizeCanvas,200));
+let drawing = false, lastX=0, lastY=0;
+canvas.addEventListener('pointerdown', e=>{
+  drawing = true;
+  [lastX, lastY] = getXY(e);
+});
+canvas.addEventListener('pointermove', e=>{
+  if(!drawing) return;
+  if(tool==='draw') {
+    let [x, y] = getXY(e);
+    ctx.strokeStyle = "#659d61";
+    ctx.lineWidth = 8;
+    ctx.lineCap = "round";
+    ctx.globalAlpha = 0.17;
+    ctx.beginPath();
+    ctx.moveTo(lastX,lastY);
+    ctx.lineTo(x,y);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    [lastX,lastY]=[x,y];
+  }
+});
+canvas.addEventListener('pointerup', e=>{
+  drawing=false;
+});
+canvas.addEventListener('pointerleave', e=>{
+  drawing=false;
+});
+function getXY(e) {
+  let rect = canvas.getBoundingClientRect();
+  let x = (e.touches?e.touches[0].clientX:e.clientX)-rect.left;
+  let y = (e.touches?e.touches[0].clientY:e.clientY)-rect.top;
+  return [x,y];
+}
+frame.addEventListener('click', e=>{
+  // Skip if raking
+  if (tool === 'draw') return;
+  let rect = frame.getBoundingClientRect();
+  let x = (e.touches?e.touches[0].clientX:e.clientX)-rect.left;
+  let y = (e.touches?e.touches[0].clientY:e.clientY)-rect.top;
+  if(x<0||y<0||x>w||y>h) return;
+  if(tool==='flower') addFlower(x,y);
+  if(tool==='pebble') addPebble(x,y);
+});
+function addFlower(x,y) {
+  // pick flower
+  let kinds = ['flower-pink','flower-blue','flower-yellow'];
+  let kind = kinds[Math.floor(Math.random()*kinds.length)];
+  let div = document.createElement('div');
+  div.className = `decoration flower ${kind}`;
+  div.style.left = `${x-19}px`;
+  div.style.top = `${y-27}px`;
+  div.innerHTML = `<svg width="39" height="54" viewBox="0 0 39 54"><g>
+    <ellipse cx="19.5" cy="43" rx="7.5" ry="9" fill="#79bd49"/>
+    <ellipse cx="19.5" cy="22" rx="14" ry="19" fill="#fff"/>
+    <ellipse cx="19.5" cy="22" rx="10" ry="12" fill="${kind=='flower-blue'?'#b0e2ff':(kind=='flower-yellow'?'#fff568':'#ffd1fc')}"/>
+    <circle cx="19.5" cy="22" r="6" fill="#ffb054"/>
+    </g></svg>`;
+  frame.appendChild(div);
+  playChime();
+}
+function addPebble(x,y) {
+  let div = document.createElement('div');
+  div.className = 'decoration pebble';
+  div.style.left = `${x-10}px`;
+  div.style.top = `${y-7}px`;
+  div.innerHTML = `<svg width="20" height="16" viewBox="0 0 20 16">
+    <ellipse cx="10" cy="8" rx="9" ry="7" fill="#ded2be"/><ellipse cx="10" cy="8" rx="8" ry="6" fill="#cec1a8"/>
+    <ellipse cx="7" cy="9" rx="2" ry="1.4" fill="#fff" opacity="0.19"/>
+    </svg>`;
+  frame.appendChild(div);
+  playChime();
+}
+function resetYard() {
+  ctx.clearRect(0,0,w,h);
+  document.querySelectorAll('.decoration').forEach(x=>x.remove());
+  playChime();
+}
+function playChime() {
+  let snd = document.getElementById('garden-chime');
+  snd.currentTime = 0;
+  snd.play();
+}
+// Animate!
+function floatButterfly() {
+  let b = document.querySelector('.butterfly');
+  if(!b) return;
+  b.style.top = (10+Math.random()*70)+'%';
+  b.style.left = '-30px';
+}
+function floatBird() {
+  let b = document.querySelector('.bird');
+  if(!b) return;
+  b.style.top = (20+Math.random()*65)+'%';
+  b.style.left = '-60px';
+}
+setInterval(floatButterfly,9000);
+setInterval(floatBird,13700);
+resizeCanvas();
+</script>
+</body>
+</html>
